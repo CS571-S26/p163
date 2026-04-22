@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Search</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <h1>Product Results</h1>
+    <p id="pageSubtitle">Search results for ingredient</p>
+    <div class="top-actions">
+      <a class="back-button" href="shopping.html">← Back to Shopping List</a>
+      <a class="back-button" href="index.html">Back to Home</a>
+    </div>
+  </header>
+
+  <main class="detail-main">
+    <section class="detail-card">
+      <div class="product-page-header">
+        <h2 id="ingredientTitle">Loading...</h2>
+      </div>
+
+      <section id="productStatus" class="status">Loading products...</section>
+      <section id="productGrid" class="product-grid"></section>
+    </section>
+  </main>
+
+  <script src="products.js"></script>
+</body>
+</html>

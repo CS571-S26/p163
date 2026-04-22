@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recipe Home</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <h1>Recipe Finder</h1>
+    <p>Browse recipes from API Ninjas</p>
+
+    <div class="search-bar">
+      <input id="searchInput" type="text" placeholder="Search recipe title, e.g. soup" />
+      <button id="searchBtn">Search</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="status" class="status">Loading recipes...</section>
+    <section id="recipeList" class="recipe-list"></section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

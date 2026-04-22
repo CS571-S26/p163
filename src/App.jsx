@@ -1,9 +1,22 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import HomePage from "./pages/HomePage";
+import DetailPage from "./pages/DetailPage";
+import ShoppingPage from "./pages/ShoppingPage";
+import ProductsPage from "./pages/ProductsPage";
+import Navbar from "./components/Navbar";
+
 function App() {
   return (
-    <div>
-      <h1>CS571 Project p163</h1>
-      <p>This is my deployed React app.</p>
-    </div>
+    <BrowserRouter>
+      <Navbar />
+
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/detail" element={<DetailPage />} />
+        <Route path="/shopping" element={<ShoppingPage />} />
+        <Route path="/products" element={<ProductsPage />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
