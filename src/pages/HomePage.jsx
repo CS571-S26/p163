@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
 import RecipeCard from "../components/RecipeCard";
-import { fetchRecipesByTitle } from "../api";
+import {
+  fetchRecipesByTitle,
+  fetchRandomRecipes
+} from "../api";
+
+import {
+  getSearchHistory,
+  addSearchHistory,
+  clearSearchHistory
+} from "../utils/searchHistoryUtils";
 
 function HomePage() {
   const [recipes, setRecipes] = useState([]);
   const [status, setStatus] = useState("Loading recipes...");
   const [search, setSearch] = useState("");
+  const [history, setHistory] = useState([]);
 
   async function loadRecipes(title = "chicken") {
     try {
@@ -19,45 +29,145 @@ function HomePage() {
         return;
       }
 
-      setStatus(`Found ${data.length} recipe(s) for "${title}".`);
       setRecipes(data);
+      setStatus(`Found ${data.length} recipe(s).`);
+
+      const updatedHistory =
+        addSearchHistory(title);
+
+      setHistory(updatedHistory);
+
     } catch (error) {
       console.error(error);
-      setStatus(`Error: ${error.message}`);
+      setStatus("Error loading recipes.");
+    }
+  }
+
+  async function loadRandomRecipes() {
+    try {
+      setStatus("Loading random recipes...");
+      setRecipes([]);
+
+      const data =
+        await fetchRandomRecipes(5);
+
+      setRecipes(data);
+      setStatus("Showing 5 random recipes.");
+
+    } catch (error) {
+      console.error(error);
+      setStatus("Error loading recipes.");
     }
   }
 
   useEffect(() => {
-    loadRecipes();
+    setHistory(getSearchHistory());
+    loadRecipes("chicken");
   }, []);
 
   function handleSearch() {
-    const value = search.trim();
-    loadRecipes(value || "chicken");
+    const query = search.trim() || "chicken";
+    loadRecipes(query);
+  }
+
+  function handleHistoryClick(term) {
+    setSearch(term);
+    loadRecipes(term);
+  }
+
+  function handleClearHistory() {
+    clearSearchHistory();
+    setHistory([]);
   }
 
   return (
     <main>
+
       <div className="search-bar">
         <input
           type="text"
-          placeholder="Search recipe title, e.g. soup"
+          placeholder="Search recipes..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) =>
+            setSearch(e.target.value)
+          }
           onKeyDown={(e) => {
-            if (e.key === "Enter") handleSearch();
+            if (e.key === "Enter") {
+              handleSearch();
+            }
           }}
         />
-        <button onClick={handleSearch}>Search</button>
+
+        <button onClick={handleSearch}>
+          Search
+        </button>
+
+        <button
+          className="secondary-button"
+          onClick={loadRandomRecipes}
+        >
+          Random 5
+        </button>
       </div>
 
-      <section className="status">{status}</section>
+      {history.length > 0 && (
+        <section
+          style={{
+            marginTop: "14px",
+            marginBottom: "20px"
+          }}
+        >
+          <div
+            style={{
+              fontWeight: "bold",
+              marginBottom: "8px"
+            }}
+          >
+            Recent Searches
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              gap: "10px",
+              flexWrap: "wrap"
+            }}
+          >
+            {history.map(term => (
+              <button
+                key={term}
+                className="secondary-button"
+                onClick={() =>
+                  handleHistoryClick(term)
+                }
+              >
+                {term}
+              </button>
+            ))}
+
+            <button
+              className="danger-button"
+              onClick={handleClearHistory}
+            >
+              Clear
+            </button>
+          </div>
+        </section>
+      )}
+
+      <section className="status">
+        {status}
+      </section>
 
       <section className="recipe-list">
-        {recipes.map((recipe, index) => (
-          <RecipeCard key={index} recipe={recipe} />
+        {recipes.map(recipe => (
+          <RecipeCard
+            key={recipe.id}
+            recipe={recipe}
+          />
         ))}
       </section>
+
     </main>
   );
 }

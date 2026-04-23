@@ -1,128 +1,161 @@
-export function cleanIngredientName(text) {
-  let s = String(text).trim();
+const SHOPPING_LIST_KEY = "shoppingList";
 
-  s = s.replace(/\*\*/g, "");
-  s = s.replace(/Package Together/gi, "");
-  s = s.replace(/Package Sepatately/gi, "");
-  s = s.replace(/Package Separately/gi, "");
-  s = s.replace(/\bOr\b/gi, "");
-  s = s.replace(/To make.*$/gi, "");
-
-  s = s.replace(/^\d+([./]\d+)?\s*/g, "");
-
-  s = s.replace(
-    /^(oz|ounce|ounces|cup|cups|c|tbsp|tsp|ts|lb|lbs|pound|pounds|env)\b\.?\s*/i,
-    ""
-  );
-
-  s = s.replace(
-    /^\d+([./]\d+)?\s*(oz|ounce|ounces|cup|cups|c|tbsp|tsp|ts|lb|lbs|pound|pounds|env)\b\.?\s*/i,
-    ""
-  );
-
-  s = s.replace(/\bFreeze-Dried\b/gi, "");
-  s = s.replace(/\bChicken-Flavored\b/gi, "Chicken");
-  s = s.replace(/\bEnriched\b/gi, "");
-  s = s.replace(/\bT\.?V\.?P\.?\b/gi, "TVP");
-
-  s = s.replace(/[-|]+/g, " ");
-  s = s.replace(/\s+/g, " ").trim();
-
-  const blacklist = new Set([
-    "",
-    "Or",
-    "Package Together",
-    "Package Sepatately",
-    "Package Separately"
-  ]);
-
-  if (blacklist.has(s)) return "";
-  if (/^[\d\s./'-]+$/.test(s)) return "";
-  if (s.length < 2) return "";
-
-  return s;
+function normalizeIngredientName(name = "") {
+  return name.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-export function normalizeIngredient(item) {
-  if (!item) return "";
+export function parseIngredients(ingredientsText = "") {
+  if (!ingredientsText) return [];
 
-  if (typeof item === "string") {
-    return cleanIngredientName(item);
-  }
-
-  if (typeof item === "object") {
-    if (item.name) {
-      const quantity = item.quantity || "";
-      const unit = item.unit || "";
-      return cleanIngredientName(`${quantity} ${unit} ${item.name}`);
-    }
-
-    return cleanIngredientName(
-      Object.values(item)
-        .filter(v => v !== null && v !== undefined && String(v).trim() !== "")
-        .map(v => String(v).trim())
-        .join(" ")
-    );
-  }
-
-  return cleanIngredientName(String(item));
-}
-
-export function parseIngredients(rawIngredients) {
-  if (Array.isArray(rawIngredients)) {
-    return rawIngredients
-      .map(item => normalizeIngredient(item))
-      .filter(item => item.length > 0);
-  }
-
-  if (typeof rawIngredients !== "string") {
-    return [];
-  }
-
-  let text = rawIngredients;
-  text = text.replace(/\*\*/g, "");
-  text = text.replace(/To make[^,|]*/gi, "");
-
-  return text
-    .split(/[|,]/)
-    .map(s => cleanIngredientName(s))
-    .filter(s => s.length > 0);
+  return ingredientsText
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
 export function getShoppingList() {
-  const raw = localStorage.getItem("shoppingList");
-  if (!raw) return [];
-
   try {
-    return JSON.parse(raw);
+    const raw = localStorage.getItem(SHOPPING_LIST_KEY);
+    const parsed = JSON.parse(raw || "[]");
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
 }
 
-export function saveShoppingList(list) {
-  localStorage.setItem("shoppingList", JSON.stringify(list));
+export function saveShoppingList(items) {
+  localStorage.setItem(SHOPPING_LIST_KEY, JSON.stringify(items));
+}
+
+function createShoppingItem(name) {
+  return {
+    name,
+    quantity: 1,
+    purchased: false,
+    selectedProduct: null
+  };
+}
+
+export function addIngredientToShoppingList(ingredientName) {
+  const trimmed = ingredientName.trim();
+  if (!trimmed) return getShoppingList();
+
+  const items = getShoppingList();
+  const normalized = normalizeIngredientName(trimmed);
+
+  const existingIndex = items.findIndex(
+    (item) => normalizeIngredientName(item.name) === normalized
+  );
+
+  let updated;
+
+  if (existingIndex >= 0) {
+    updated = [...items];
+    updated[existingIndex] = {
+      ...updated[existingIndex],
+      quantity: updated[existingIndex].quantity + 1
+    };
+  } else {
+    updated = [...items, createShoppingItem(trimmed)];
+  }
+
+  saveShoppingList(updated);
+  return updated;
 }
 
 export function addRecipeIngredientsToShoppingList(recipe) {
-  const currentList = getShoppingList();
-  const parsedIngredients = parseIngredients(recipe.ingredients);
+  const ingredients = parseIngredients(recipe?.ingredients || "");
+  let items = getShoppingList();
 
-  const normalizeKey = (s) =>
-    s.toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+  for (const ingredient of ingredients) {
+    const normalized = normalizeIngredientName(ingredient);
 
-  const seen = new Set(currentList.map(normalizeKey));
-  const mergedList = [...currentList];
+    const existingIndex = items.findIndex(
+      (item) => normalizeIngredientName(item.name) === normalized
+    );
 
-  parsedIngredients.forEach(item => {
-    const cleaned = cleanIngredientName(item);
-    const key = normalizeKey(cleaned);
-
-    if (cleaned && !seen.has(key)) {
-      seen.add(key);
-      mergedList.push(cleaned);
+    if (existingIndex >= 0) {
+      items[existingIndex] = {
+        ...items[existingIndex],
+        quantity: items[existingIndex].quantity + 1
+      };
+    } else {
+      items.push(createShoppingItem(ingredient));
     }
+  }
+
+  saveShoppingList(items);
+  return items;
+}
+
+export function removeShoppingItem(name) {
+  const normalized = normalizeIngredientName(name);
+
+  const updated = getShoppingList().filter(
+    (item) => normalizeIngredientName(item.name) !== normalized
+  );
+
+  saveShoppingList(updated);
+  return updated;
+}
+
+export function updateShoppingItemQuantity(name, delta) {
+  const normalized = normalizeIngredientName(name);
+  const items = getShoppingList();
+
+  const updated = items
+    .map((item) => {
+      if (normalizeIngredientName(item.name) !== normalized) return item;
+
+      return {
+        ...item,
+        quantity: Math.max(0, (item.quantity || 1) + delta)
+      };
+    })
+    .filter((item) => item.quantity > 0);
+
+  saveShoppingList(updated);
+  return updated;
+}
+
+export function toggleShoppingItemPurchased(name) {
+  const normalized = normalizeIngredientName(name);
+
+  const updated = getShoppingList().map((item) => {
+    if (normalizeIngredientName(item.name) !== normalized) return item;
+
+    return {
+      ...item,
+      purchased: !item.purchased
+    };
   });
 
-  saveShoppingList(mergedList);
+  saveShoppingList(updated);
+  return updated;
+}
+
+export function clearPurchasedItems() {
+  const updated = getShoppingList().filter((item) => !item.purchased);
+  saveShoppingList(updated);
+  return updated;
+}
+
+export function clearShoppingList() {
+  localStorage.removeItem(SHOPPING_LIST_KEY);
+}
+
+export function selectProductForShoppingItem(ingredientName, product) {
+  const normalized = normalizeIngredientName(ingredientName);
+
+  const updated = getShoppingList().map((item) => {
+    if (normalizeIngredientName(item.name) !== normalized) return item;
+
+    return {
+      ...item,
+      selectedProduct: product
+    };
+  });
+
+  saveShoppingList(updated);
+  return updated;
 }

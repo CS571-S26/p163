@@ -7,6 +7,7 @@ function Navbar() {
       <div className="top-actions">
         <Link className="back-button" to="/">Home</Link>
         <Link className="back-button" to="/shopping">Shopping List</Link>
+        <Link className="back-button" to="/favorites">Favorites</Link>
       </div>
     </header>
   );

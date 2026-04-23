@@ -3,11 +3,12 @@ import HomePage from "./pages/HomePage";
 import DetailPage from "./pages/DetailPage";
 import ShoppingPage from "./pages/ShoppingPage";
 import ProductsPage from "./pages/ProductsPage";
+import FavoritesPage from "./pages/FavoritesPage";
 import Navbar from "./components/Navbar";
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Navbar />
 
       <Routes>
@@ -15,6 +16,7 @@ function App() {
         <Route path="/detail" element={<DetailPage />} />
         <Route path="/shopping" element={<ShoppingPage />} />
         <Route path="/products" element={<ProductsPage />} />
+        <Route path="/favorites" element={<FavoritesPage />} />
       </Routes>
     </BrowserRouter>
   );
