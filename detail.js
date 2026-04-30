@@ -42,10 +42,10 @@ function cleanIngredientName(text) {
   s = s.replace(/\bOr\b/gi, "");
   s = s.replace(/To make.*$/gi, "");
 
-  // 去掉开头数量
+  //number
   s = s.replace(/^\d+([./]\d+)?\s*/g, "");
 
-  // 去掉常见单位
+  //unit
   s = s.replace(
     /^(oz|ounce|ounces|cup|cups|c|tbsp|tsp|ts|lb|lbs|pound|pounds|env)\b\.?\s*/i,
     ""
@@ -56,19 +56,17 @@ function cleanIngredientName(text) {
     ""
   );
 
-  // 清掉不适合做搜索词的修饰
+  //else delete
   s = s.replace(/\bFreeze-Dried\b/gi, "");
   s = s.replace(/\bChicken-Flavored\b/gi, "Chicken");
   s = s.replace(/\bEnriched\b/gi, "");
 
-  // 修正常见拼写/格式
   s = s.replace(/\bT\.?V\.?P\.?\b/gi, "TVP");
 
-  // 压缩空格和符号
   s = s.replace(/[-|]+/g, " ");
   s = s.replace(/\s+/g, " ").trim();
 
-  // 黑名单
+  //noise
   const blacklist = new Set([
     "",
     "Or",
@@ -79,10 +77,10 @@ function cleanIngredientName(text) {
 
   if (blacklist.has(s)) return "";
 
-  // 纯数字/纯符号不要
+  //number
   if (/^[\d\s./'-]+$/.test(s)) return "";
 
-  // 太短不要
+  //short noise
   if (s.length < 2) return "";
 
   return s;
