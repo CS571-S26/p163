@@ -24,6 +24,7 @@ export function toggleFavorite(recipe) {
   const exists = favorites.some((item) => String(item.id) === String(recipe.id));
 
   let updated;
+
   if (exists) {
     updated = favorites.filter((item) => String(item.id) !== String(recipe.id));
   } else {
@@ -32,12 +33,4 @@ export function toggleFavorite(recipe) {
 
   saveFavorites(updated);
   return updated;
-}
-
-export function removeFavorite(recipeId) {
-  const favorites = getFavorites().filter(
-    (item) => String(item.id) !== String(recipeId)
-  );
-  saveFavorites(favorites);
-  return favorites;
 }
